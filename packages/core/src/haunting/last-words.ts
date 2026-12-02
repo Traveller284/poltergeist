@@ -6,11 +6,8 @@
  */
 
 import { rmSync } from 'node:fs';
-import { join } from 'node:path';
-import { tmpdir } from 'node:os';
-import { randomUUID } from 'node:crypto';
 
-import { addWorktree, removeWorktree } from '../bisect/git.js';
+import { addWorktree, createWorktreePath, removeWorktree } from '../bisect/git.js';
 import { installDependencies, runProperty } from '../bisect/runner.js';
 
 // ── result type ───────────────────────────────────────────────────────────────
@@ -111,7 +108,7 @@ export async function captureLastWords(
   propertyId: string,
   seed: number,
 ): Promise<LastWordsResult> {
-  const worktreePath = join(tmpdir(), `poltergeist-lw-${randomUUID()}`);
+  const worktreePath = createWorktreePath('poltergeist-lw');
   addWorktree(repoPath, worktreePath, sha);
 
   try {
@@ -131,3 +128,4 @@ export async function captureLastWords(
     }
   }
 }
+

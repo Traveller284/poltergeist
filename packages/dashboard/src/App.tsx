@@ -79,6 +79,19 @@ export function App() {
         <p role="alert" className="error">
           The house is empty: {error}
         </p>
+        <p>You can still open a scan generated on your computer.</p>
+        <label className="action-button action-button--secondary" htmlFor="scan-file-error">
+          <span aria-hidden="true">↥</span> Open scan JSON
+        </label>
+        <input
+          id="scan-file-error"
+          className="visually-hidden"
+          type="file"
+          accept="application/json,.json"
+          onChange={importScan}
+          aria-label="Open a Poltergeist scan JSON file"
+        />
+        {importError !== null && <p className="import-error" role="alert">Could not open scan: {importError}</p>}
       </main>
     );
   }
@@ -167,3 +180,4 @@ export function App() {
     </main>
   );
 }
+

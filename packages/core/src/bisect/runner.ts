@@ -18,6 +18,18 @@ export type RunResult =
   | { status: 'failed'; counterexample: string }
   | { status: 'not-found' };
 
+const DEFAULT_TEST_TIMEOUT_MS = 120_000;
+
+function configuredTestTimeout(): number {
+  const raw = process.env['POLTERGEIST_TEST_TIMEOUT_MS'];
+  if (raw === undefined) return DEFAULT_TEST_TIMEOUT_MS;
+  const timeout = Number(raw);
+  if (!Number.isInteger(timeout) || timeout < 1_000 || timeout > 3_600_000) {
+    throw new Error('POLTERGEIST_TEST_TIMEOUT_MS must be an integer from 1000 to 3600000');
+  }
+  return timeout;
+}
+
 // Shape of relevant fields in Vitest's JSON reporter output.
 interface VitestJson {
   success?: boolean;
@@ -173,6 +185,7 @@ export function runProperty(
   seed: number,
 ): RunResult {
   const vitestBin = join(worktreePath, 'node_modules', 'vitest', 'vitest.mjs');
+  const timeout = configuredTestTimeout();
 
   const result = spawnSync(
     process.execPath,
@@ -186,8 +199,16 @@ export function runProperty(
       cwd: worktreePath,
       env: { ...process.env, FAST_CHECK_SEED: String(seed) },
       encoding: 'utf8',
+      timeout,
     },
   );
+
+  if (result.error) {
+    if ((result.error as NodeJS.ErrnoException).code === 'ETIMEDOUT') {
+      throw new Error(`Property "${propertyId}" timed out after ${timeout}ms (set POLTERGEIST_TEST_TIMEOUT_MS to change the limit)`);
+    }
+    throw new Error(`Could not run property "${propertyId}": ${result.error.message}`);
+  }
 
   return parseVitestOutput(
     result.stdout ?? '',
@@ -196,3 +217,4 @@ export function runProperty(
     result.signal,
   );
 }
+

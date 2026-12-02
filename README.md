@@ -36,7 +36,7 @@ node dist/cli/scan.js \
   --out /path/to/hauntings.json
 ```
 
-The property checks use Vitest test names and a fixed fast-check seed. The known-good revision must pass and the known-bad revision must fail. Binary search assumes the property stays failing from its first failing commit through the chosen bad revision. Scans run in a temporary worktree so the target working tree is left alone.
+The property checks use Vitest test names and a fixed fast-check seed. The known-good revision must pass and the known-bad revision must fail. Binary search assumes the property stays failing from its first failing commit through the chosen bad revision. Scans run in a temporary worktree so the target working tree is left alone. Set `POLTERGEIST_TMPDIR` if your Windows temp path is too long for Git worktrees; tests have a 120-second limit by default and `POLTERGEIST_TEST_TIMEOUT_MS` can change it (1,000–3,600,000 ms).
 
 To run the dashboard locally:
 
@@ -46,23 +46,16 @@ npm ci
 npm run dev
 ```
 
-To reproduce the hosted fixture scan from a fresh checkout, run these commands from the repo root:
+To reproduce the hosted fixture scan from a fresh checkout, install core dependencies and run the demo command from the repo root:
 
 ```sh
-node fixtures/build-haunted-repo.mjs
 cd packages/core
 npm ci
-npm run build
 cd ../..
-node packages/core/dist/cli/scan.js \
-  --repo fixtures/haunted-repo \
-  --good HEAD~14 \
-  --bad HEAD \
-  --config fixtures/poltergeist.config.json \
-  --out ./hauntings.json
+node scripts/demo-scan.mjs
 ```
 
-Open `hauntings.json` in the hosted dashboard with **Open scan JSON**. The fixture history has 15 commits and three intentional regressions, so the generated scan demonstrates the full bisect-and-shrink flow. The scan takes time because each candidate commit runs the property test. GitHub Actions builds, runs the existing suite, and deploys the Pages site when `main` changes.
+The command creates the fixture only when it is absent, refuses to overwrite a different fixture, builds the CLI, and writes `hauntings.json` (ignored by Git). Open that file in the hosted dashboard with **Open scan JSON**. The fixture has 15 commits and three intentional regressions, so this demonstrates the full bisect-and-shrink flow. Each candidate commit reruns the selected property; worktree dependencies may need to be installed on first run. GitHub Actions builds, runs the suite, and deploys the Pages site when `main` changes.
 
 ## Project map
 
@@ -86,3 +79,4 @@ For the contest pitch and recording outline, see [`docs/DEVPOST_DRAFT.md`](docs/
 ## License
 
 MIT. See [`LICENSE`](LICENSE).
+

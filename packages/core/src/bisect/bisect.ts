@@ -9,11 +9,9 @@
  */
 
 import { rmSync } from 'node:fs';
-import { join } from 'node:path';
-import { tmpdir } from 'node:os';
-import { randomUUID } from 'node:crypto';
 
 import {
+  createWorktreePath,
   resolveRef,
   commitsBetween,
   addWorktree,
@@ -117,7 +115,7 @@ export async function bisect(input: BisectInput): Promise<BisectResult> {
   }
 
   // ── 3. Create temporary worktree ──────────────────────────────────────────
-  const worktreePath = join(tmpdir(), `poltergeist-${randomUUID()}`);
+  const worktreePath = createWorktreePath('poltergeist');
   addWorktree(repoPath, worktreePath, badSha);
 
   try {
@@ -190,3 +188,4 @@ export async function bisect(input: BisectInput): Promise<BisectResult> {
     }
   }
 }
+

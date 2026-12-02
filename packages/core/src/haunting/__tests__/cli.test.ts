@@ -7,7 +7,7 @@
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { existsSync, rmSync, mkdirSync } from 'node:fs';
+import { existsSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -56,10 +56,10 @@ afterAll(() => {
 
 // ── helper: run the CLI ───────────────────────────────────────────────────────
 
-function runCli(out: string): { status: number | null; stdout: string; stderr: string } {
+function runCli(out: string, options: { good?: string; config?: string } = {}): { status: number | null; stdout: string; stderr: string } {
   const result = spawnSync(
     process.execPath,
-    [DIST_CLI, '--repo', REPO, '--good', SHA_GOOD, '--bad', SHA_TIP, '--config', CONFIG, '--out', out],
+    [DIST_CLI, '--repo', REPO, '--good', options.good ?? SHA_GOOD, '--bad', SHA_TIP, '--config', options.config ?? CONFIG, '--out', out],
     { encoding: 'utf8', timeout: 600_000 },
   );
   return { status: result.status, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
@@ -116,6 +116,18 @@ describe('poltergeist scan (REQ-HS-09, REQ-HS-10)', () => {
   );
 });
 
+it('[REQ-HS-09] a failing good revision reports an invalid range without banishing the haunting', () => {
+  const invalidRangeConfig = join(tempDir, 'invalid-range-config.json');
+  const invalidRangeOut = join(tempDir, 'invalid-range-hauntings.json');
+  writeFileSync(invalidRangeConfig, JSON.stringify({ checks: [{ spec: 'math.spec.ts', property: 'prop-add-commutative' }] }));
+
+  const { status, stderr } = runCli(invalidRangeOut, { good: SHA_ADD_BAD, config: invalidRangeConfig });
+
+  expect(status).toBe(1);
+  expect(stderr).toContain('invalid range');
+  expect(loadStore(invalidRangeOut)).toEqual([]);
+});
+
 // ── REQ-HS-06 + REQ-HS-07: second scan is idempotent ─────────────────────────
 
 describe('poltergeist scan idempotency (REQ-HS-06, REQ-HS-07)', () => {
@@ -144,3 +156,4 @@ describe('poltergeist scan idempotency (REQ-HS-06, REQ-HS-07)', () => {
     900_000,
   );
 });
+

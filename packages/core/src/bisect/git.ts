@@ -7,6 +7,10 @@
  */
 
 import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 
 export interface CommitInfo {
   sha: string;     // full 40-char SHA
@@ -102,3 +106,11 @@ export function firstParent(cwd: string, sha: string): string {
 export function checkoutDetached(cwd: string, sha: string): void {
   git(cwd, ['checkout', '--detach', sha]);
 }
+/** Returns a short, writable location for throwaway Git worktrees. */
+export function createWorktreePath(prefix: string): string {
+  const configured = process.env['POLTERGEIST_TMPDIR'];
+  const base = configured ? resolve(configured) : tmpdir();
+  mkdirSync(base, { recursive: true });
+  return join(base, `${prefix}-${randomUUID()}`);
+}
+

@@ -57,7 +57,30 @@ function readConfig(configPath: string): ConfigFile {
   ) {
     throw new Error(`Config file ${configPath} must be a JSON object with a "checks" array`);
   }
-  return parsed as ConfigFile;
+  const checks = (parsed as Record<string, unknown>)['checks'] as unknown[];
+  if (checks.length === 0) {
+    throw new Error(`Config file ${configPath} must contain at least one check`);
+  }
+
+  const seen = new Set<string>();
+  const validated: ConfigFile['checks'] = [];
+  for (const [index, entry] of checks.entries()) {
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
+      throw new Error(`Config check ${index + 1} must be an object with "spec" and "property" strings`);
+    }
+    const check = entry as Record<string, unknown>;
+    if (typeof check['spec'] !== 'string' || check['spec'].trim() === '' ||
+        typeof check['property'] !== 'string' || check['property'].trim() === '') {
+      throw new Error(`Config check ${index + 1} must have non-empty "spec" and "property" strings`);
+    }
+    const key = `${check['spec']}\0${check['property']}`;
+    if (seen.has(key)) {
+      throw new Error(`Config contains duplicate check ${check['spec']} / ${check['property']}`);
+    }
+    seen.add(key);
+    validated.push({ spec: check['spec'], property: check['property'] });
+  }
+  return { checks: validated };
 }
 
 // ── main ──────────────────────────────────────────────────────────────────────
@@ -103,10 +126,14 @@ async function main(): Promise<void> {
       console.log(`  → first bad commit: ${bisectResult.firstBadCommit.sha.slice(0, 8)} (${bisectResult.firstBadCommit.author})`);
       if (lw.counterexample) console.log(`  → counterexample: ${lw.counterexample}  (shrunk ${lw.shrunkTimes}×)`);
     } catch (err) {
-      if (err instanceof BadCommitPassesError || err instanceof GoodCommitFailsError) {
-        // Property is not currently failing — treat as passing.
+      if (err instanceof BadCommitPassesError) {
+        // The selected bad revision is clean, so this check has no active regression.
         console.log(`  → property passes (${(err as Error).constructor.name})`);
         nowPassing.push({ spec, propertyId });
+      } else if (err instanceof GoodCommitFailsError) {
+        // Never clear an existing regression when the requested range is invalid.
+        console.error(`  ✗ invalid range: ${(err as Error).message}`);
+        errors += 1;
       } else {
         console.error(`  ✗ error: ${(err as Error).message}`);
         errors += 1;
@@ -129,3 +156,4 @@ main().catch((err: unknown) => {
   console.error('[scan] fatal:', (err as Error).message ?? err);
   process.exit(1);
 });
+
