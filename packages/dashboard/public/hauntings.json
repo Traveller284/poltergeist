@@ -1,0 +1,56 @@
+[
+  {
+    "id": "43f21bdb-33c0-4686-813c-536190bf5866",
+    "spec": "math-props",
+    "propertyId": "prop-add-commutative",
+    "status": "haunting",
+    "firstBadCommit": {
+      "sha": "5268e5d25475f0968682244ac011f8bbcc77865d",
+      "author": "Poltergeist Fixture",
+      "email": "fixture@poltergeist.local",
+      "date": "2024-10-31T06:00:00Z",
+      "message": "perf: micro-optimise add (bug introduced)"
+    },
+    "lastWords": "Error: Property failed after 1 tests\n{ seed: 20241031, path: \"0:0:1:0:...(32 segments)...\", endOnFailure: true }\nCounterexample: [0,-1]\nShrunk 32 time(s)",
+    "counterexample": "[0,-1]",
+    "shrunkTimes": 32,
+    "detectedAt": "2026-12-02T13:30:23.491Z",
+    "banishedAt": null
+  },
+  {
+    "id": "5bab8e3c-8c86-4317-a1e0-0f7eb7a342ec",
+    "spec": "math-props",
+    "propertyId": "prop-double-is-even",
+    "status": "haunting",
+    "firstBadCommit": {
+      "sha": "dfde0232f2b9de5cf2c63d51f6c9f23ebe30182a",
+      "author": "Poltergeist Fixture",
+      "email": "fixture@poltergeist.local",
+      "date": "2024-10-31T09:00:00Z",
+      "message": "perf: micro-optimise double (bug introduced)"
+    },
+    "lastWords": "Error: Property failed after 1 tests\n{ seed: 20241031, path: \"0:0\", endOnFailure: true }\nCounterexample: [0]\nShrunk 1 time(s)",
+    "counterexample": "[0]",
+    "shrunkTimes": 1,
+    "detectedAt": "2026-12-02T13:30:23.492Z",
+    "banishedAt": null
+  },
+  {
+    "id": "58039283-5506-4635-8807-9867d750b11d",
+    "spec": "math-props",
+    "propertyId": "prop-abs-nonneg",
+    "status": "haunting",
+    "firstBadCommit": {
+      "sha": "1214aeb31aef7ae8f1a58a1d53dec9ac209aba4d",
+      "author": "Poltergeist Fixture",
+      "email": "fixture@poltergeist.local",
+      "date": "2024-10-31T12:00:00Z",
+      "message": "perf: micro-optimise abs (bug introduced)"
+    },
+    "lastWords": "Error: Property failed after 1 tests\n{ seed: 20241031, path: \"0:1:0:...(31 segments)...\", endOnFailure: true }\nCounterexample: [-1]\nShrunk 31 time(s)",
+    "counterexample": "[-1]",
+    "shrunkTimes": 31,
+    "detectedAt": "2026-12-02T13:30:23.492Z",
+    "banishedAt": null
+  }
+]

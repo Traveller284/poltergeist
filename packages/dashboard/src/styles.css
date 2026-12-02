@@ -1,0 +1,246 @@
+/* Poltergeist dashboard — dark theme, one warm accent (candlelight #ffb347),
+   one cold accent (ghost blue #7dd3fc). REQ-DB-09, REQ-DB-10.
+   All text colours meet WCAG AA (≥ 4.5:1) against #101218. */
+
+:root {
+  --bg: #101218;
+  --surface: #1a1c24;
+  --text: #e8e6e3;        /* 15.2:1 on --bg */
+  --muted: #b8b4ae;       /* 7.9:1 on --bg */
+  --candle: #ffb347;      /* warm accent, used decoratively/large text */
+  --candle-text: #ffc875; /* 9.1:1 on --bg, safe for text */
+  --ghost-blue: #7dd3fc;  /* cold accent, 9.4:1 on --bg */
+  --border: #3a3d49;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Georgia', 'Times New Roman', serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.app {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 4rem;
+}
+
+.app-header h1 {
+  font-size: 2.2rem;
+  margin: 0;
+  color: var(--candle-text);
+}
+
+.tagline {
+  color: var(--muted);
+  margin: 0.25rem 0 1rem;
+}
+
+.view-toggle {
+  font: inherit;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.4rem 1rem;
+  cursor: pointer;
+}
+
+.view-toggle:hover,
+.view-toggle:focus-visible {
+  border-color: var(--candle-text);
+}
+
+.error {
+  color: var(--text);
+  background: #3a1d1d;
+  border: 1px solid #a05a5a;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+}
+
+/* ── rooms ─────────────────────────────────────────────────────── */
+
+.room {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  margin: 1.25rem 0;
+}
+
+.room-name {
+  font-size: 1.4rem;
+  margin: 0 0 0.5rem;
+  color: var(--candle-text);
+  font-family: 'Georgia', serif;
+}
+
+.room-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted);
+  margin: 0 0 0.75rem;
+}
+
+.candle {
+  font-size: 1.3rem;
+}
+
+/* ── ghosts ─────────────────────────────────────────────────────── */
+
+.ghosts {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0;
+  margin: 0;
+}
+
+.ghost {
+  font: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  background: var(--bg);
+  color: var(--ghost-blue);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+  min-width: 10rem;
+  cursor: pointer;
+}
+
+.ghost:hover,
+.ghost:focus-visible {
+  border-color: var(--ghost-blue);
+}
+
+.ghost--selected {
+  border-color: var(--ghost-blue);
+  box-shadow: 0 0 0 2px var(--ghost-blue);
+}
+
+.ghost--banished .ghost-state {
+  color: var(--muted);
+}
+
+.ghost-shape {
+  font-size: 2rem;
+  /* slow, subtle float — disabled under reduced motion below */
+  animation: ghost-float 6s ease-in-out infinite;
+}
+
+@keyframes ghost-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+/* REQ-DB-09: respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .ghost-shape {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation-duration: 0.01s !important;
+  }
+}
+
+/* ── list view ─────────────────────────────────────────────────── */
+
+.hauntings-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1.5rem;
+}
+
+.hauntings-table caption {
+  text-align: left;
+  color: var(--muted);
+  padding-bottom: 0.4rem;
+}
+
+.hauntings-table th,
+.hauntings-table td {
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  padding: 0.5rem 0.75rem 0.5rem 0;
+}
+
+.row-button {
+  font: inherit;
+  background: none;
+  border: none;
+  color: var(--ghost-blue);
+  text-decoration: underline;
+  padding: 0.25rem 0.5rem 0.25rem 0;
+  cursor: pointer;
+}
+
+.row--selected td {
+  background: #22242e;
+}
+
+/* ── detail ────────────────────────────────────────────────────── */
+
+.detail {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  margin-top: 1.5rem;
+}
+
+.detail-title {
+  margin-top: 0;
+}
+
+.detail-room {
+  color: var(--muted);
+  font-weight: normal;
+}
+
+.cause dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-top: 0.6rem;
+}
+
+.cause dd {
+  margin: 0 0 0.1rem;
+}
+
+.last-words {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.counterexample code {
+  font-size: 1rem;
+}
+
+.mono,
+code,
+pre {
+  font-family: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
+}
+
+.empty {
+  color: var(--muted);
+}
