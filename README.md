@@ -2,40 +2,69 @@
 
 > Your specs promised. Your code broke the promise. Poltergeist finds out **which commit did it**.
 
-Poltergeist is a Kiro Crew app for Kiroween 2026 (Costume Contest). It watches a repository built with Kiro specs, re-runs the correctness properties from each spec on a schedule, and when behavior has drifted it runs a git bisect to find the exact commit that first broke the property. Each failure appears in a haunted-house dashboard as a ghost: its **cause of death** is the commit, and its **last words** are the shrunk counterexample.
+Poltergeist is a TypeScript CLI and static dashboard for finding regressions in property-based tests. Give the CLI a known-good and known-bad revision; it reruns one Vitest property at a time in a temporary Git worktree, bisects the history, and records the first failing commit with its counterexample.
 
-**Status:** day 1 scaffold. Nothing below is built yet. See `docs/KIRO_PLAN.md`.
+## Try the dashboard
 
-## How it is meant to work
+- [Open the live dashboard on GitHub Pages](https://traveller284.github.io/poltergeist/)
+- [Open the Render mirror](https://poltergeist-dashboard.onrender.com/)
 
-1. Point Poltergeist at a repo that has `.kiro/specs/*` and property-based tests.
-2. A scheduled Crew job runs the property suite (no model call, to save credits).
-3. If a property fails, Poltergeist bisects history to find the first bad commit.
-4. The dashboard shows each spec as a room and each failing property as a ghost.
-5. The Crew agent is only called to explain a haunting in plain English.
+The hosted dashboard currently uses the three planted regressions from `fixtures/haunted-repo`. It is a visual demo of scan results. It does not connect to your GitHub account, run scans on a schedule, or update its sample data automatically.
 
-## Repo layout (planned)
+The haunted-house view groups failing properties into spec rooms. Ghost age carries the failing duration; selecting one shows its first bad commit and shrunk counterexample. Use **View as list** for the keyboard-friendly text table.
 
-```
-.kiro/                  Kiro specs, steering, hooks, agents (required by the rules)
-packages/core/          Engine: spec reader, property runner, bisect, haunting model
-packages/crew-app/      Kiro Crew app: app.json, agents, skills, React dashboard
-fixtures/haunted-repo/  Demo repo with planted regressions
-docs/                   Build plan and Kiro usage log
-```
+## Run a scan locally
 
-## Running the tests
+Requirements: Node.js 20+, npm, and Git.
 
-The engine tests live in `packages/core`. On a fresh clone:
+Build the CLI:
 
 ```sh
 cd packages/core
-npm install
-npx vitest run
+npm ci
+npm run build
 ```
 
-`npm install` only needs to run once. The first `vitest run` automatically builds `fixtures/haunted-repo` if it is missing, so no other pre-step is required. Expect the full suite to take about 60 seconds because each test run spawns a child Vitest process against the fixture repo.
+Run it against a repository with a known passing and failing revision and a JSON config containing the property checks:
+
+```sh
+node dist/cli/scan.js \
+  --repo /path/to/repository \
+  --good <known-good-ref> \
+  --bad <known-bad-ref> \
+  --config /path/to/poltergeist.config.json \
+  --out /path/to/hauntings.json
+```
+
+The property checks use Vitest test names and a fixed fast-check seed. The known-good revision must pass and the known-bad revision must fail. Binary search assumes the property stays failing from its first failing commit through the chosen bad revision. Scans run in a temporary worktree so the target working tree is left alone.
+
+To run the dashboard locally:
+
+```sh
+cd packages/dashboard
+npm ci
+npm run dev
+```
+
+The dashboard reads `packages/dashboard/public/hauntings.json`. Replace that file with scan output to preview another dataset. GitHub Actions builds and deploys the Pages site when `main` changes.
+
+## Project map
+
+```text
+.kiro/specs/          Requirements, designs, and tasks for the engine, store, and dashboard
+.kiro/steering/       Product, structure, technology, and UI guidance
+.kiro/hooks/          Core TypeScript check on save
+packages/core/        Bisect engine, failure capture, store, and scan CLI
+packages/dashboard/   React/Vite static dashboard and sample scan data
+fixtures/             Reproducible Git history with three planted regressions
+docs/KIRO_PLAN.md     Original build plan and prompts
+docs/KIRO_LOG.md      Kiro usage notes and evidence
+```
+
+## Built with Kiro
+
+The project was built with the Kiro CLI using spec-driven work. The checked-in specs describe the bisect engine, haunting store, and dashboard; steering files set the product and accessibility direction. The implementation includes fixed-seed property tests and a Kiro save hook for core type-checking. See [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md) for the usage record and what remains to document.
 
 ## License
 
-MIT, see `LICENSE`.
+MIT. See [`LICENSE`](LICENSE).

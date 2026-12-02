@@ -1,4 +1,6 @@
-# Poltergeist build plan
+# Poltergeist build plan (historical)
+
+> This was the original plan, not a status report. The delivered project includes the CLI, three feature specs, fixture repo, and static dashboard. The scheduled scan, Kiro Crew app, and explainer agent were not shipped; see `README.md` and `KIRO_LOG.md` for current scope.
 
 Deadline: **Dec 4, 2026, 2:00 PM PT = Dec 5, 3:30 AM IST.** Aim to submit by Dec 3.
 

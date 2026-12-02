@@ -34,6 +34,10 @@ export function App() {
     setView((v) => (v === 'haunted' ? 'list' : 'haunted'));
   };
 
+  const passing = hauntings?.filter((h) => h.status === 'banished').length ?? 0;
+  const active = hauntings?.length ? hauntings.length - passing : 0;
+  const specCount = new Set(hauntings?.map((h) => h.spec) ?? []).size;
+
   if (error !== null) {
     return (
       <main className="app">
@@ -57,17 +61,33 @@ export function App() {
   return (
     <main className="app">
       <header className="app-header">
-        <h1>Poltergeist</h1>
-        <p className="tagline">Which commit broke the spec&rsquo;s promise?</p>
+        <div className="header-copy">
+          <p className="eyebrow"><span aria-hidden="true">✦</span> Regression observatory</p>
+          <h1>Poltergeist</h1>
+          <p className="tagline">Which commit broke the spec&rsquo;s promise?</p>
+        </div>
         <button
           type="button"
           className="view-toggle"
           aria-pressed={view === 'list'}
           onClick={toggleView}
         >
-          {view === 'haunted' ? 'Switch to list view' : 'Switch to haunted view'}
+          <span aria-hidden="true">{view === 'haunted' ? '☷' : '✦'}</span>
+          {view === 'haunted' ? 'View as list' : 'View haunted house'}
         </button>
       </header>
+
+      <section className="overview" aria-label="Scan summary">
+        <div className="overview-copy">
+          <span className="sample-pill"><span aria-hidden="true">●</span> Sample scan</span>
+          <p>Three planted regressions from the fixture repository. Select a ghost to inspect its first bad commit and shrunk counterexample.</p>
+        </div>
+        <dl className="stats">
+          <div><dt>Active ghosts</dt><dd>{active.toString().padStart(2, '0')}</dd></div>
+          <div><dt>Banished</dt><dd>{passing.toString().padStart(2, '0')}</dd></div>
+          <div><dt>Spec rooms</dt><dd>{specCount.toString().padStart(2, '0')}</dd></div>
+        </dl>
+      </section>
 
       {view === 'haunted' ? (
         <HauntedView hauntings={hauntings} selectedId={selected?.id ?? null} onSelect={setSelected} />

@@ -7,28 +7,23 @@ inclusion: always
 ```
 .kiro/
   specs/<feature>/{requirements,design,tasks}.md
-  steering/            (this folder)
-  hooks/
-  agents/
+  steering/            product, structure, tech, and UI guidance
+  hooks/               core TypeScript check on save
 packages/
-  core/                engine and CLI
-    src/spec/          read specs and map properties to tests
-    src/run/           run the property suite, capture failures
-    src/bisect/        git bisect driver
-    src/haunting/      Haunting model, store, banish logic
-  crew-app/            Kiro Crew app
-    app.json           manifest
-    agents/            explainer agent
-    skills/            skills used by the agent
-    ui/                React dashboard
-fixtures/
-  haunted-repo/        small repo whose history contains planted regressions
-docs/
-  KIRO_PLAN.md
-  KIRO_LOG.md
+  core/                bisect engine, haunting store, and scan CLI
+    src/bisect/        Git worktree and binary-search implementation
+    src/haunting/      record model, last-words capture, and JSON store
+    src/cli/           scan command
+  dashboard/           React/Vite static dashboard
+    src/view/          haunted house, text list, and detail views
+    public/            sample scan results
+fixtures/              reproducible regression history and scan config
+docs/                   build plan and Kiro usage record
 ```
 
 ## Conventions
-- One spec per feature under `.kiro/specs/`. Use these names: `bisect-engine`, `haunting-store`, `scheduled-check`, `dashboard`.
+
+- Feature specifications live under `.kiro/specs/` and contain requirements, design, and tasks.
 - Keep modules small and named for what they do. No `utils.ts` dumping ground.
-- The fixture repo must be built by a script (`fixtures/build-haunted-repo.sh`) so history is reproducible, with commits that break specific properties on purpose.
+- The fixture repo is built by `fixtures/build-haunted-repo.mjs` so its regression history is reproducible.
+- The dashboard is a static viewer of scan JSON. A scheduled service or Kiro Crew app is outside the shipped scope.

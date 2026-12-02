@@ -1,27 +1,38 @@
-# Kiro usage log
+# How Kiro was used
 
-Keep this updated as you build. It becomes the "how Kiro was used" write-up that judges score. Write what actually happened, including what went wrong. Judges reward real experimentation.
+This is a project record based on the checked-in artifacts and the builder's recollection. It does not claim a complete exported prompt or credit history. Add exact dates, prompts, and screenshots from Kiro before using them in a submission.
 
-## Surfaces (IDE, CLI, Web, Crew)
-- Which did you try? How did they differ?
+## Kiro surface
+
+The builder reports using the Kiro CLI (`kiro-cli`) to develop Poltergeist. The repo contains three completed feature specs under `.kiro/specs/`: `bisect-engine`, `haunting-store`, and `dashboard`. The planned `scheduled-check` spec and Crew app were cut from the delivered implementation.
 
 ## Spec-driven development
-- How did you structure the specs? What did vibe coding do better or worse?
+
+The specs use EARS-style requirements and describe design and task breakdowns. Work was organized around a deterministic bisect engine, a persistent haunting record, and the static dashboard. The fixture repository plants three regressions so the CLI and dashboard have reproducible examples.
+
+The core uses a fixed fast-check seed and tests the pure binary-search kernel as well as Git worktree behavior. The dashboard has property tests for room grouping and sanitizing failure output. These tests are checked in; record a specific bug found by a property test here only when you can point to that run or commit.
 
 ## Steering
-- Which steering file changed Kiro's output the most? Example before and after.
+
+The checked-in steering files cover the product vocabulary and loop, repository conventions, TypeScript and Git safety, and the haunted UI's accessibility and visual direction. The UI direction drove the room/ghost metaphor, the list alternative, keyboard controls, reduced-motion handling, and dark palette.
+
+The hosted app is a static results viewer. It does not currently run as a Kiro Crew app, execute a scheduled scan, or call an explainer agent. Those appear in the original build plan and should be described as planned/cut work, not as shipped features.
 
 ## Hooks
-- What did each hook automate? What did it cost in credits?
 
-## Custom agents
-- Which agents, in which Kiro app, and what changed?
+One Kiro hook is checked in at `.kiro/hooks/tsc-core-on-save.json`. After saving a TypeScript source file under `packages/core/src`, it runs `tsc --noEmit` for the core package. There is no UI accessibility hook in the current repo.
 
-## MCP and powers
-- What did you connect or install, and what would have been hard without it?
+## Custom agents, MCP, and powers
 
-## Property-based testing
-- Bugs that PBT caught which unit tests missed. Paste the shrunk counterexample.
+No custom agent, MCP server, or Kiro power is checked into this repository. The explainer agent in the original plan was not shipped.
 
-## Credits
-- Rough credit use per phase.
+## Credits and experiments
+
+Per-phase Kiro credit totals and a prompt transcript were not preserved in the repository. The builder previously reported approximate CLI credit use during the work; confirm those numbers from Kiro's usage history before publishing them. No precise total is stated here because it cannot be verified from the repo.
+
+## What to add before submission
+
+- Add a dated, short example of a prompt → Kiro output → human review/change.
+- Include one actual property-test failure or fixture bisect transcript, with its shrunk counterexample.
+- Copy the exact phase-level credit totals from Kiro's usage page if the submission asks for them.
+- Link a short screen recording showing the CLI scan and the dashboard detail panel.

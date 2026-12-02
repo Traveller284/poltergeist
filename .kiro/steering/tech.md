@@ -7,7 +7,7 @@ inclusion: always
 ## Stack
 - TypeScript (strict), Node 20+, ESM.
 - Tests: Vitest for unit tests, fast-check for property-based tests.
-- Dashboard: React (rendered inside the Kiro Crew dashboard as a Crew app page).
+- Dashboard: React and Vite, built as a static site and hosted on GitHub Pages / Render.
 - Git access: shell out to the `git` binary through a thin wrapper. No git libraries.
 
 ## Engine rules (`packages/core`)
