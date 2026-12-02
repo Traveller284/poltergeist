@@ -4,7 +4,7 @@ This is a project record based on the checked-in artifacts and the builder's rec
 
 ## Kiro surface
 
-The builder reports using the Kiro CLI (`kiro-cli`) to develop Poltergeist. The repo contains three completed feature specs under `.kiro/specs/`: `bisect-engine`, `haunting-store`, and `dashboard`. The planned `scheduled-check` spec and Crew app were cut from the delivered implementation.
+The builder reports using the Kiro CLI (`kiro-cli`) to develop the core engine, fixture, and original dashboard. The repo contains three completed feature specs under `.kiro/specs/`: `bisect-engine`, `haunting-store`, and `dashboard`. The planned `scheduled-check` spec and Crew app were cut from the delivered implementation. A later Codex polish pass added local JSON import, stronger scan validation, commit-SHA copying, and these judge-facing materials; those additions are not presented as Kiro output.
 
 ## Spec-driven development
 
@@ -16,11 +16,13 @@ The core uses a fixed fast-check seed and tests the pure binary-search kernel as
 
 The checked-in steering files cover the product vocabulary and loop, repository conventions, TypeScript and Git safety, and the haunted UI's accessibility and visual direction. The UI direction drove the room/ghost metaphor, the list alternative, keyboard controls, reduced-motion handling, and dark palette.
 
+The clearest spec-to-code trail is in `bisect-engine`: its requirements specify a fixed seed and an untouched target working tree; `packages/core/src/bisect/bisect.ts` uses a temporary worktree and fixed default seed; the bisect tests cover the search kernel and worktree behavior. The fixture plants three lasting regressions at commits 6, 9, and 12 of a 15-commit history. Their minimized examples (`[0,-1]`, `[0]`, and `[-1]`) make the result easy to reproduce and explain. This is a reproducible demo, not a claim that one particular test run discovered each bug.
+
 The hosted app is a static results viewer. It does not currently run as a Kiro Crew app, execute a scheduled scan, or call an explainer agent. Those appear in the original build plan and should be described as planned/cut work, not as shipped features.
 
 ## Hooks
 
-One Kiro hook is checked in at `.kiro/hooks/tsc-core-on-save.json`. After saving a TypeScript source file under `packages/core/src`, it runs `tsc --noEmit` for the core package. There is no UI accessibility hook in the current repo.
+One Kiro hook is checked in at `.kiro/hooks/tsc-core-on-save.json`. After saving a TypeScript source file under `packages/core/src`, it runs `tsc --noEmit` for the core package. There is no UI accessibility hook in the current repo. During implementation, the hook and failure-output capture needed small adjustments for Windows command launching and to keep absolute file paths out of the dashboard; the commit history records those changes.
 
 ## Custom agents, MCP, and powers
 

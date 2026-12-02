@@ -9,9 +9,9 @@ Poltergeist is a TypeScript CLI and static dashboard for finding regressions in 
 - [Open the live dashboard on GitHub Pages](https://traveller284.github.io/poltergeist/)
 - [Open the Render mirror](https://poltergeist-dashboard.onrender.com/)
 
-The hosted dashboard currently uses the three planted regressions from `fixtures/haunted-repo`. It is a visual demo of scan results. It does not connect to your GitHub account, run scans on a schedule, or update its sample data automatically.
+The dashboard opens with three planted regressions from `fixtures/haunted-repo`. To inspect a real scan, generate a JSON file with the CLI and use **Open scan JSON**. The file is read in your browser and is never uploaded. Scanning itself runs locally; the hosted dashboard does not connect to GitHub or run on a schedule.
 
-The haunted-house view groups failing properties into spec rooms. Ghost age carries the failing duration; selecting one shows its first bad commit and shrunk counterexample. Use **View as list** for the keyboard-friendly text table.
+The haunted-house view groups failing properties into spec rooms. Ghost age carries the failing duration; selecting one shows its first bad commit and shrunk counterexample. Copy a commit SHA directly from the detail panel, or use **View as list** for the keyboard-friendly text table.
 
 ## Run a scan locally
 
@@ -46,7 +46,23 @@ npm ci
 npm run dev
 ```
 
-The dashboard reads `packages/dashboard/public/hauntings.json`. Replace that file with scan output to preview another dataset. GitHub Actions builds and deploys the Pages site when `main` changes.
+To reproduce the hosted fixture scan from a fresh checkout, run these commands from the repo root:
+
+```sh
+node fixtures/build-haunted-repo.mjs
+cd packages/core
+npm ci
+npm run build
+cd ../..
+node packages/core/dist/cli/scan.js \
+  --repo fixtures/haunted-repo \
+  --good HEAD~14 \
+  --bad HEAD \
+  --config fixtures/poltergeist.config.json \
+  --out ./hauntings.json
+```
+
+Open `hauntings.json` in the hosted dashboard with **Open scan JSON**. The fixture history has 15 commits and three intentional regressions, so the generated scan demonstrates the full bisect-and-shrink flow. The scan takes time because each candidate commit runs the property test. GitHub Actions builds, runs the existing suite, and deploys the Pages site when `main` changes.
 
 ## Project map
 
@@ -63,7 +79,9 @@ docs/KIRO_LOG.md      Kiro usage notes and evidence
 
 ## Built with Kiro
 
-The project was built with the Kiro CLI using spec-driven work. The checked-in specs describe the bisect engine, haunting store, and dashboard; steering files set the product and accessibility direction. The implementation includes fixed-seed property tests and a Kiro save hook for core type-checking. See [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md) for the usage record and what remains to document.
+The builder used Kiro CLI for the core engine, fixture, and original dashboard, with three checked-in feature specs, steering, a save hook, and property-based tests. A later Codex polish pass added private-in-browser scan import and the submission materials. The demo fixture gives judges a repeatable example to inspect. See [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md) for the evidence and known gaps in the prompt/credit record.
+
+For the contest pitch and recording outline, see [`docs/DEVPOST_DRAFT.md`](docs/DEVPOST_DRAFT.md) and [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md).
 
 ## License
 

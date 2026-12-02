@@ -25,16 +25,29 @@ export interface Haunting {
 
 export function isHauntingArray(value: unknown): value is Haunting[] {
   if (!Array.isArray(value)) return false;
-  return value.every(
-    (h) =>
-      typeof h === 'object' &&
-      h !== null &&
-      typeof (h as Haunting).id === 'string' &&
-      typeof (h as Haunting).spec === 'string' &&
-      typeof (h as Haunting).propertyId === 'string' &&
-      ((h as Haunting).status === 'haunting' || (h as Haunting).status === 'banished') &&
-      typeof (h as Haunting).firstBadCommit === 'object' &&
-      (h as Haunting).firstBadCommit !== null &&
-      typeof (h as Haunting).firstBadCommit.sha === 'string',
-  );
+  return value.every((item) => {
+    if (!isRecord(item) || !isRecord(item.firstBadCommit)) return false;
+    const commit = item.firstBadCommit;
+    return (
+      typeof item.id === 'string' &&
+      typeof item.spec === 'string' &&
+      typeof item.propertyId === 'string' &&
+      (item.status === 'haunting' || item.status === 'banished') &&
+      typeof commit.sha === 'string' &&
+      typeof commit.author === 'string' &&
+      typeof commit.email === 'string' &&
+      typeof commit.date === 'string' &&
+      typeof commit.message === 'string' &&
+      typeof item.lastWords === 'string' &&
+      typeof item.counterexample === 'string' &&
+      Number.isInteger(item.shrunkTimes) &&
+      (item.shrunkTimes as number) >= 0 &&
+      typeof item.detectedAt === 'string' &&
+      (item.banishedAt === null || typeof item.banishedAt === 'string')
+    );
+  });
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
