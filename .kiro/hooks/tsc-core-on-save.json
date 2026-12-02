@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Type-check core on save",
+      "trigger": "PostFileSave",
+      "description": "Type-check packages/core on save of any .ts file under packages/core/src",
+      "matcher": "packages/core[/\\\\]src[/\\\\].*\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "cd \"packages/core\" && node node_modules/typescript/bin/tsc --noEmit",
+        "timeout": 120
+      }
+    }
+  ]
+}

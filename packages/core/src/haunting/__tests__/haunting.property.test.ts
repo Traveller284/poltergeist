@@ -1,13 +1,15 @@
 /**
  * haunting.property.test.ts
  *
- * Property-based tests for the Haunting type and its pure transformations.
+ * Property-based tests for the Haunting type, its pure transformations,
+ * and the lastWords/counterexample/shrunkTimes parsing logic.
  * 200 runs each.
  */
 
 import { describe, it } from 'vitest';
 import * as fc from 'fast-check';
 import { makeHaunting, banish, type Haunting } from '../haunting.js';
+import { parseFailureMessage } from '../last-words.js';
 
 const NUM_RUNS = 200;
 
@@ -44,10 +46,12 @@ const activeHauntingArb = fc
     propertyId: printableString,
     firstBadCommit: commitInfoArb,
     lastWords: fc.string({ maxLength: 200 }),
+    counterexample: fc.string({ maxLength: 80 }),
+    shrunkTimes: fc.integer({ min: 0, max: 100 }),
     now: isoTimestamp,
   })
-  .map(({ spec, propertyId, firstBadCommit, lastWords, now }) =>
-    makeHaunting(spec, propertyId, firstBadCommit, lastWords, now),
+  .map(({ spec, propertyId, firstBadCommit, lastWords, counterexample, shrunkTimes, now }) =>
+    makeHaunting(spec, propertyId, firstBadCommit, lastWords, counterexample, shrunkTimes, now),
   );
 
 /** Arbitrary Haunting (either active or banished). */
@@ -65,21 +69,22 @@ describe('Haunting JSON round-trip (REQ-HS-02)', () => {
     () => {
       fc.assert(
         fc.property(hauntingArb, (h) => {
-          const roundTripped = JSON.parse(JSON.stringify(h)) as Haunting;
-          // Deep equality on every field.
+          const rt = JSON.parse(JSON.stringify(h)) as Haunting;
           return (
-            roundTripped.id          === h.id          &&
-            roundTripped.spec        === h.spec        &&
-            roundTripped.propertyId  === h.propertyId  &&
-            roundTripped.status      === h.status      &&
-            roundTripped.lastWords   === h.lastWords   &&
-            roundTripped.detectedAt  === h.detectedAt  &&
-            roundTripped.banishedAt  === h.banishedAt  &&
-            roundTripped.firstBadCommit.sha     === h.firstBadCommit.sha     &&
-            roundTripped.firstBadCommit.author  === h.firstBadCommit.author  &&
-            roundTripped.firstBadCommit.email   === h.firstBadCommit.email   &&
-            roundTripped.firstBadCommit.date    === h.firstBadCommit.date    &&
-            roundTripped.firstBadCommit.message === h.firstBadCommit.message
+            rt.id              === h.id              &&
+            rt.spec            === h.spec            &&
+            rt.propertyId      === h.propertyId      &&
+            rt.status          === h.status          &&
+            rt.lastWords       === h.lastWords       &&
+            rt.counterexample  === h.counterexample  &&
+            rt.shrunkTimes     === h.shrunkTimes     &&
+            rt.detectedAt      === h.detectedAt      &&
+            rt.banishedAt      === h.banishedAt      &&
+            rt.firstBadCommit.sha     === h.firstBadCommit.sha     &&
+            rt.firstBadCommit.author  === h.firstBadCommit.author  &&
+            rt.firstBadCommit.email   === h.firstBadCommit.email   &&
+            rt.firstBadCommit.date    === h.firstBadCommit.date    &&
+            rt.firstBadCommit.message === h.firstBadCommit.message
           );
         }),
         { numRuns: NUM_RUNS },
@@ -114,6 +119,104 @@ describe('Haunting idempotent banish (REQ-HS-05)', () => {
           const twice = banish(once, t2); // different timestamp
           return JSON.stringify(once) === JSON.stringify(twice);
         }),
+        { numRuns: NUM_RUNS },
+      );
+    },
+  );
+});
+
+// ── REQ-HS-08: lastWords contains no stack trace or file paths ────────────────
+
+describe('lastWords purity (REQ-HS-08)', () => {
+  /**
+   * Arbitrary raw failure message: realistic structure with a header block
+   * followed by stack-trace lines that must be stripped.
+   */
+  const rawFailureArb = fc
+    .record({
+      nTests: fc.integer({ min: 1, max: 100 }),
+      seed: fc.integer({ min: 1, max: 2_000_000_000 }),
+      ce: fc.array(fc.integer({ min: -1000, max: 1000 }), { minLength: 1, maxLength: 4 }),
+      shrunk: fc.integer({ min: 0, max: 50 }),
+    })
+    .map(({ nTests, seed, ce, shrunk }) => {
+      const ceStr = `[${ce.join(',')}]`;
+      return [
+        `Error: Property failed after ${nTests} tests`,
+        `{ seed: ${seed}, path: "0:0", endOnFailure: true }`,
+        `Counterexample: ${ceStr}`,
+        `Shrunk ${shrunk} time(s)`,
+        `Got error: Property failed by returning false`,
+        ``,
+        `Hint: Enable verbose mode in order to have the list of all failing values encountered during the run`,
+        `    at buildError (file:///C:/some/path/node_modules/fast-check/lib/esm/runner.js:126:15)`,
+        `    at throwIfFailed (file:///C:/some/path/node_modules/fast-check/lib/esm/runner.js:138:11)`,
+        `    at C:\\Users\\user\\project\\src\\test.ts:9:8`,
+        `    at file:///C:/Users/user/project/node_modules/@vitest/runner/dist/index.js:146:14`,
+      ].join('\n');
+    });
+
+  it(
+    '[REQ-HS-08] parseFailureMessage strips all stack-trace lines (no "    at ")',
+    () => {
+      fc.assert(
+        fc.property(rawFailureArb, (raw) => {
+          const { lastWords } = parseFailureMessage(raw);
+          const lines = lastWords.split('\n');
+          return !lines.some((l) => /^\s{4}at /.test(l));
+        }),
+        { numRuns: NUM_RUNS },
+      );
+    },
+  );
+
+  it(
+    '[REQ-HS-08] parseFailureMessage strips all lines containing file:///',
+    () => {
+      fc.assert(
+        fc.property(rawFailureArb, (raw) => {
+          const { lastWords } = parseFailureMessage(raw);
+          return !lastWords.includes('file:///');
+        }),
+        { numRuns: NUM_RUNS },
+      );
+    },
+  );
+
+  it(
+    '[REQ-HS-08] parseFailureMessage strips all lines containing node_modules',
+    () => {
+      fc.assert(
+        fc.property(rawFailureArb, (raw) => {
+          const { lastWords } = parseFailureMessage(raw);
+          return !lastWords.includes('node_modules');
+        }),
+        { numRuns: NUM_RUNS },
+      );
+    },
+  );
+
+  it(
+    '[REQ-HS-08] parseFailureMessage correctly parses counterexample and shrunkTimes',
+    () => {
+      fc.assert(
+        fc.property(
+          fc.array(fc.integer({ min: -1000, max: 1000 }), { minLength: 1, maxLength: 4 }),
+          fc.integer({ min: 0, max: 50 }),
+          (ce, shrunk) => {
+            const ceStr = `[${ce.join(',')}]`;
+            const raw = [
+              `Error: Property failed after 1 tests`,
+              `{ seed: 12345, path: "0", endOnFailure: true }`,
+              `Counterexample: ${ceStr}`,
+              `Shrunk ${shrunk} time(s)`,
+              `Got error: Property failed by returning false`,
+              `    at buildError (file:///C:/node_modules/fast-check/runner.js:1:1)`,
+            ].join('\n');
+            const result = parseFailureMessage(raw);
+            return result.counterexample === ceStr && result.shrunkTimes === shrunk;
+          },
+        ),
         { numRuns: NUM_RUNS },
       );
     },

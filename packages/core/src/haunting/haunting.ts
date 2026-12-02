@@ -24,8 +24,22 @@ export interface Haunting {
     date: string;
     message: string;
   };
-  /** Shrunk fast-check counterexample, or "" if none was captured. */
+  /**
+   * Failure header from fast-check: lines from "Error: Property failed after N tests"
+   * through "Shrunk N time(s)" inclusive. Stack-trace lines and file paths are stripped.
+   * Empty string if no failure was captured.
+   */
   lastWords: string;
+  /**
+   * The value on the "Counterexample: ..." line, e.g. "[0,-1]".
+   * Empty string if absent.
+   */
+  counterexample: string;
+  /**
+   * The integer N from the "Shrunk N time(s)" line.
+   * 0 if absent.
+   */
+  shrunkTimes: number;
   /** ISO 8601 timestamp when this haunting was first detected. */
   detectedAt: string;
   /** ISO 8601 timestamp when banished, or null while still active. */
@@ -40,7 +54,9 @@ export interface Haunting {
  * @param spec            Spec name.
  * @param propertyId      Vitest test-name pattern.
  * @param firstBadCommit  Commit info from the bisect result.
- * @param lastWords       Shrunk counterexample string (may be "").
+ * @param lastWords       Stripped failure header (may be "").
+ * @param counterexample  Parsed counterexample string (may be "").
+ * @param shrunkTimes     Parsed shrunk-times integer (may be 0).
  * @param now             Override for detectedAt (ISO 8601). Defaults to Date.now().
  */
 export function makeHaunting(
@@ -48,6 +64,8 @@ export function makeHaunting(
   propertyId: string,
   firstBadCommit: Haunting['firstBadCommit'],
   lastWords: string,
+  counterexample: string,
+  shrunkTimes: number,
   now?: string,
 ): Haunting {
   return {
@@ -57,6 +75,8 @@ export function makeHaunting(
     status: 'haunting',
     firstBadCommit,
     lastWords,
+    counterexample,
+    shrunkTimes,
     detectedAt: now ?? new Date().toISOString(),
     banishedAt: null,
   };

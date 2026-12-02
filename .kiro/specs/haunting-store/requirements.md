@@ -25,7 +25,9 @@ The haunting store persists the result of every bisect run as a **Haunting** rec
 - `propertyId` — the Vitest test-name pattern that identifies the property.
 - `status` — one of the string literals `"haunting"` or `"banished"`.
 - `firstBadCommit` — an object with `sha`, `author`, `email`, `date` (ISO 8601), and `message`.
-- `lastWords` — the shrunk counterexample string captured by running the property at `firstBadCommit` in a throwaway worktree; empty string if the re-run produced no counterexample text.
+- `lastWords` — the failure header captured by running the property at `firstBadCommit` in a throwaway worktree: the lines from `"Error: Property failed after N tests"` through `"Shrunk N time(s)"` inclusive, with no stack trace and no file paths. Empty string if the re-run produced no failure text.
+- `counterexample` — the value from the `"Counterexample: ..."` line, e.g. `"[0,-1]"`; empty string if absent.
+- `shrunkTimes` — the integer from the `"Shrunk N time(s)"` line; `0` if absent.
 - `detectedAt` — ISO 8601 timestamp of when the haunting was first created.
 - `banishedAt` — ISO 8601 timestamp of when the haunting was banished, or `null` while still active.
 
@@ -48,7 +50,12 @@ The haunting store persists the result of every bisect run as a **Haunting** rec
 **When** `poltergeist scan` runs and a property is still failing at the same first bad commit as a previous scan, **the system shall** update the existing haunting record in place rather than appending a new one.
 
 ### REQ-HS-08 — Last-words capture
-**When** bisect finds a first bad commit, **the system shall** run the property once more at that commit in a throwaway worktree (separate from the bisect worktree) to capture the shrunk counterexample, and store the result in `lastWords`.
+**When** bisect finds a first bad commit, **the system shall** run the property once more at that commit in a throwaway worktree (separate from the bisect worktree) and store structured output in the haunting:
+- `lastWords` — the failure header: lines from `"Error: Property failed after N tests"` through `"Shrunk N time(s)"` inclusive. Stack-trace lines (starting with `    at `) and lines containing `file:///` or `node_modules` are stripped. Empty string if the property passed or produced no failure text.
+- `counterexample` — the value on the `"Counterexample: ..."` line (e.g. `"[0,-1]"`); empty string if absent.
+- `shrunkTimes` — the integer N on the `"Shrunk N time(s)"` line; `0` if absent.
+
+A fast-check property shall verify that `lastWords` never contains `file:///`, `node_modules`, or a line beginning with `    at `.
 
 ### REQ-HS-09 — CLI scan command
 **When** invoked as `poltergeist scan --repo <path> --good <ref> --bad <ref> --config <file> --out <file>`, **the system shall** read the config file, run bisect for each `{ spec, property }` entry, capture last words, merge with any existing hauntings in `--out`, and write the result.

@@ -17,6 +17,8 @@ export interface ScanEntry {
   propertyId: string;
   firstBadCommit: Haunting['firstBadCommit'];
   lastWords: string;
+  counterexample: string;
+  shrunkTimes: number;
 }
 
 export interface PassingEntry {
@@ -38,7 +40,15 @@ export function loadStore(outPath: string): Haunting[] {
   if (!Array.isArray(parsed)) {
     throw new Error(`${outPath} does not contain a JSON array`);
   }
-  return parsed as Haunting[];
+  // Fill fields introduced after the initial store format so existing JSON
+  // files remain valid when loaded by newer versions of the CLI.
+  return (parsed as Array<Haunting & { counterexample?: unknown; shrunkTimes?: unknown }>).map((h) => ({
+    ...h,
+    counterexample: typeof h.counterexample === 'string' ? h.counterexample : '',
+    shrunkTimes: Number.isInteger(h.shrunkTimes) && (h.shrunkTimes as number) >= 0
+      ? h.shrunkTimes as number
+      : 0,
+  }));
 }
 
 /**
@@ -62,7 +72,7 @@ export function saveStore(outPath: string, hauntings: Haunting[]): void {
  * Rules (REQ-HS-04 through REQ-HS-07):
  *
  * For each entry in `newEntries`:
- *   - If an existing haunting matches on (spec, propertyId, sha) → update lastWords only.
+ *   - If an existing haunting matches on (spec, propertyId, sha) → update captured failure details.
  *   - Otherwise append a new haunting (new id, new detectedAt).
  *
  * For each entry in `nowPassing`:
@@ -91,8 +101,13 @@ export function mergeHauntings(
     );
 
     if (match !== undefined) {
-      // Update lastWords in-place; leave id, detectedAt, status unchanged.
-      byId.set(match.id, { ...match, lastWords: entry.lastWords });
+      // Update lastWords, counterexample, shrunkTimes in-place; leave id, detectedAt, status unchanged.
+      byId.set(match.id, {
+        ...match,
+        lastWords:     entry.lastWords,
+        counterexample: entry.counterexample,
+        shrunkTimes:   entry.shrunkTimes,
+      });
     } else {
       // New haunting — generate a fresh id and detectedAt.
       const h = makeHaunting(
@@ -100,6 +115,8 @@ export function mergeHauntings(
         entry.propertyId,
         entry.firstBadCommit,
         entry.lastWords,
+        entry.counterexample,
+        entry.shrunkTimes,
         now,
       );
       byId.set(h.id, h);

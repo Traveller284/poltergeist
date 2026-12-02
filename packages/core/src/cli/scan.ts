@@ -84,7 +84,7 @@ async function main(): Promise<void> {
         seed: BISECT_SEED,
       });
 
-      const lastWords = await captureLastWords(
+      const lw = await captureLastWords(
         args.repo,
         bisectResult.firstBadCommit.sha,
         propertyId,
@@ -95,11 +95,13 @@ async function main(): Promise<void> {
         spec,
         propertyId,
         firstBadCommit: bisectResult.firstBadCommit,
-        lastWords,
+        lastWords:      lw.lastWords,
+        counterexample: lw.counterexample,
+        shrunkTimes:    lw.shrunkTimes,
       });
 
       console.log(`  → first bad commit: ${bisectResult.firstBadCommit.sha.slice(0, 8)} (${bisectResult.firstBadCommit.author})`);
-      if (lastWords) console.log(`  → last words: ${lastWords.slice(0, 120)}`);
+      if (lw.counterexample) console.log(`  → counterexample: ${lw.counterexample}  (shrunk ${lw.shrunkTimes}×)`);
     } catch (err) {
       if (err instanceof BadCommitPassesError || err instanceof GoodCommitFailsError) {
         // Property is not currently failing — treat as passing.

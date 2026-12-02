@@ -24,8 +24,9 @@ describe('captureLastWords (REQ-HS-08)', () => {
     '[REQ-HS-08] returns a non-empty counterexample string at the first bad commit',
     async () => {
       const result = await captureLastWords(REPO, SHA_ADD_BAD, 'prop-add-commutative', BISECT_SEED);
-      expect(typeof result).toBe('string');
-      expect(result.length).toBeGreaterThan(0);
+      expect(typeof result.lastWords).toBe('string');
+      expect(result.lastWords.length).toBeGreaterThan(0);
+      expect(result.counterexample.length).toBeGreaterThan(0);
     },
     120_000,
   );
@@ -34,7 +35,7 @@ describe('captureLastWords (REQ-HS-08)', () => {
     '[REQ-HS-08] returns empty string when the property passes at that commit',
     async () => {
       const result = await captureLastWords(REPO, SHA_GOOD, 'prop-add-commutative', BISECT_SEED);
-      expect(result).toBe('');
+      expect(result).toEqual({ lastWords: '', counterexample: '', shrunkTimes: 0 });
     },
     120_000,
   );

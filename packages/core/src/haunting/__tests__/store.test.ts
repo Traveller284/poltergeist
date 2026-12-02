@@ -47,7 +47,7 @@ describe('saveStore / loadStore (REQ-HS-03)', () => {
     const h = makeHaunting('test-spec', 'prop-foo', {
       sha: 'a'.repeat(40), author: 'Alice', email: 'a@a.com',
       date: '2024-01-01T00:00:00.000Z', message: 'break it',
-    }, 'some counterexample', '2024-01-02T00:00:00.000Z');
+    }, 'failure header', '[1,2]', 0, '2024-01-02T00:00:00.000Z');
 
     saveStore(outPath, [h]);
     const loaded = loadStore(outPath);
@@ -85,7 +85,7 @@ describe('mergeHauntings banishing (REQ-HS-06)', () => {
   it('[REQ-HS-06] banishes a haunting when its property appears in nowPassing', () => {
     const h = makeHaunting('s', 'prop-foo', {
       sha: 'a'.repeat(40), author: 'A', email: 'a@a', date: '2024-01-01T00:00:00Z', message: 'm',
-    }, '', '2024-01-01T00:00:00Z');
+    }, '', '', 0, '2024-01-01T00:00:00Z');
 
     const result = mergeHauntings([h], [], [{ spec: 's', propertyId: 'prop-foo' }], '2024-02-01T00:00:00Z');
 
@@ -98,7 +98,7 @@ describe('mergeHauntings banishing (REQ-HS-06)', () => {
   it('[REQ-HS-06] does not banish hauntings from other specs', () => {
     const h = makeHaunting('spec-A', 'prop-foo', {
       sha: 'a'.repeat(40), author: 'A', email: 'a@a', date: '2024-01-01T00:00:00Z', message: 'm',
-    }, '', '2024-01-01T00:00:00Z');
+    }, '', '', 0, '2024-01-01T00:00:00Z');
 
     const result = mergeHauntings([h], [], [{ spec: 'spec-B', propertyId: 'prop-foo' }]);
 
@@ -113,12 +113,12 @@ describe('mergeHauntings in-place update (REQ-HS-07)', () => {
     const sha = 'b'.repeat(40);
     const h = makeHaunting('s', 'prop-bar', {
       sha, author: 'A', email: 'a@a', date: '2024-01-01T00:00:00Z', message: 'm',
-    }, 'old counterexample', '2024-01-01T00:00:00Z');
+    }, 'old failure header', '[1,2]', 1, '2024-01-01T00:00:00Z');
 
     const entry: ScanEntry = {
       spec: 's', propertyId: 'prop-bar',
       firstBadCommit: { sha, author: 'A', email: 'a@a', date: '2024-01-01T00:00:00Z', message: 'm' },
-      lastWords: 'new counterexample',
+      lastWords: 'new failure header', counterexample: '[3,4]', shrunkTimes: 2,
     };
 
     const result = mergeHauntings([h], [entry], []);
@@ -126,7 +126,9 @@ describe('mergeHauntings in-place update (REQ-HS-07)', () => {
     expect(result).toHaveLength(1);
     expect(result[0]!.id).toBe(h.id);
     expect(result[0]!.detectedAt).toBe(h.detectedAt);
-    expect(result[0]!.lastWords).toBe('new counterexample');
+    expect(result[0]!.lastWords).toBe('new failure header');
+    expect(result[0]!.counterexample).toBe('[3,4]');
+    expect(result[0]!.shrunkTimes).toBe(2);
   });
 
   it('[REQ-HS-07] appends a new haunting when sha differs', () => {
@@ -134,12 +136,12 @@ describe('mergeHauntings in-place update (REQ-HS-07)', () => {
     const sha2 = 'd'.repeat(40);
     const h = makeHaunting('s', 'prop-bar', {
       sha: sha1, author: 'A', email: 'a@a', date: '2024-01-01T00:00:00Z', message: 'm',
-    }, '', '2024-01-01T00:00:00Z');
+    }, '', '', 0, '2024-01-01T00:00:00Z');
 
     const entry: ScanEntry = {
       spec: 's', propertyId: 'prop-bar',
       firstBadCommit: { sha: sha2, author: 'A', email: 'a@a', date: '2024-01-01T00:00:00Z', message: 'm' },
-      lastWords: 'new words',
+      lastWords: 'new words', counterexample: '[5,6]', shrunkTimes: 0,
     };
 
     const result = mergeHauntings([h], [entry], []);
@@ -166,6 +168,8 @@ describe('mergeHauntings no-duplicate IDs (REQ-HS-04)', () => {
         message: fc.string({ minLength: 1, maxLength: 20 }),
       }),
       lastWords: fc.string({ maxLength: 50 }),
+      counterexample: fc.string({ maxLength: 50 }),
+      shrunkTimes: fc.integer({ min: 0, max: 50 }),
     });
 
     fc.assert(
